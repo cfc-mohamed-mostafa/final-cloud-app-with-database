@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ course.name }}</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+</head>
+<body>
+<nav class="navbar navbar-light bg-light">
+    <a class="navbar-brand" href="{% url 'onlinecourse:index' %}">Online Course</a>
+    <div>
+        {% if user.is_authenticated %}
+            <span class="mr-3">{{ user.first_name }} ({{ user.username }})</span>
+            <a class="btn btn-link" href="{% url 'onlinecourse:logout' %}">Logout</a>
+        {% else %}
+            <a class="btn btn-link" href="{% url 'onlinecourse:login' %}">Login</a>
+            <a class="btn btn-link" href="{% url 'onlinecourse:registration' %}">Sign Up</a>
+        {% endif %}
+    </div>
+</nav>
+
+<main class="container mt-4">
+    <h2>{{ course.name }}</h2>
+    <p class="lead">{{ course.description }}</p>
+
+    <h4 class="mt-4">Lessons</h4>
+    {% for lesson in course.lesson_set.all %}
+        <div class="card mt-2">
+            <div class="card-header">
+                <h5 class="mb-0">Lesson {{ lesson.order|add:1 }}: {{ lesson.title }}</h5>
+            </div>
+            <div class="card-body">{{ lesson.content }}</div>
+        </div>
+    {% empty %}
+        <p>No lessons are available.</p>
+    {% endfor %}
+
+    {% if user.is_authenticated and is_enrolled %}
+        <div class="mt-4">
+            <button class="btn btn-info mb-3" type="button" data-toggle="collapse" data-target="#exam">
+                Show Exam
+            </button>
+            <div id="exam" class="collapse">
+                {% if course.question_set.all %}
+                    <form id="questionform" action="{% url 'onlinecourse:submit' course.id %}" method="post">
+                        {% csrf_token %}
+                        {% for question in course.question_set.all %}
+                            <div class="card mt-2">
+                                <div class="card-header">
+                                    <h5>{{ question.question_text }}</h5>
+                                    <small>{{ question.grade }} point{{ question.grade|pluralize }}</small>
+                                </div>
+                                <div class="card-body">
+                                    {% for choice in question.choice_set.all %}
+                                        <div class="form-check">
+                                            <label class="form-check-label">
+                                                <input type="checkbox" name="choice_{{ question.id }}" value="{{ choice.id }}" class="form-check-input">
+                                                {{ choice.choice_text }}
+                                            </label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                        <button class="btn btn-success btn-block mt-3" type="submit">Submit Exam</button>
+                    </form>
+                {% else %}
+                    <p>No questions are available.</p>
+                {% endif %}
+            </div>
+        </div>
+    {% elif user.is_authenticated %}
+        <form action="{% url 'onlinecourse:enroll' course.id %}" method="post" class="mt-4">
+            {% csrf_token %}
+            <button class="btn btn-primary" type="submit">Enroll to take the exam</button>
+        </form>
+    {% else %}
+        <p class="mt-4">Please log in and enroll to take the exam.</p>
+    {% endif %}
+</main>
+<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
